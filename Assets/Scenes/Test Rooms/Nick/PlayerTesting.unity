@@ -6856,7 +6856,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 37db04cfaf3e7fd4094be8068fc14b30, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GuestZone
-  guestsToSpawn: 0
   spawnPoints:
   - {fileID: 105862065}
   - {fileID: 1222310725}
@@ -6867,7 +6866,10 @@ MonoBehaviour:
   - {fileID: 1226082129}
   - {fileID: 150154933}
   - {fileID: 606760874}
-  guestPrefabs: []
+  guestPrefabs:
+  - {fileID: 1598145815178323225, guid: 9edd8b5e48b93c944bbb33d0e62b32d7, type: 3}
+  minGuestsToSpawn: 2
+  maxGuestsToSpawn: 3
 --- !u!1 &2050813302
 GameObject:
   m_ObjectHideFlags: 0
@@ -8069,7 +8071,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2378566952504847187, guid: 743ec2fa27e7f16419a57fb77c48f99a, type: 3}
       propertyPath: <IsPaused>k__BackingField
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4270251174656804683, guid: 743ec2fa27e7f16419a57fb77c48f99a, type: 3}
       propertyPath: sunLight
