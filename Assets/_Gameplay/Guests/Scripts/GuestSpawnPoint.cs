@@ -4,6 +4,7 @@ using UnityEngine;
 public class GuestSpawnPoint : MonoBehaviour
 {
     [field: SerializeField] public GuestType GuestType { get; private set; }
+    public bool Occupied { get; set; }
 
     private void OnDrawGizmos()
     {

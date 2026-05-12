@@ -6868,7 +6868,7 @@ MonoBehaviour:
   - {fileID: 606760874}
   guestPrefabs:
   - {fileID: 1598145815178323225, guid: 9edd8b5e48b93c944bbb33d0e62b32d7, type: 3}
-  minGuestsToSpawn: 2
+  minGuestsToSpawn: 1
   maxGuestsToSpawn: 3
 --- !u!1 &2050813302
 GameObject:

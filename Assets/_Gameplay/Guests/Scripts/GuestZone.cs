@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-//TODO: Shuffle spawn points so the same ones dont get picked
-//TODO: Shuffle Guest Prefabs to add randomness once we have unique models
 //TODO: Move hours to minutes conversion and vice versa to time system
 
 public class GuestZone : MonoBehaviour
@@ -41,24 +40,36 @@ public class GuestZone : MonoBehaviour
         if (guestsToSpawn <= 0) { return; }
         
         ClearGuests();
+        ResetSpawnPoints();
         
-        foreach (GuestSpawnPoint spawnPoint in spawnPoints)
+        while (spawnedGuestList.Count < guestsToSpawn)
         {
-            SpawnGuest(spawnPoint);
-            if (spawnedGuestList.Count == guestsToSpawn)  { break; }
+            int spawnPointIndex = Random.Range(0, spawnPoints.Length);
+
+            // Keeps skipping to the next loop iteration until we find an unoccupied spawn point that has a matching type in the guest prefab array
+            if (spawnPoints[spawnPointIndex].Occupied || guestPrefabs.All(guest => guest.GuestType != spawnPoints[spawnPointIndex].GuestType))
+            {
+                continue;
+            }
+            
+            SpawnGuest(spawnPoints[spawnPointIndex]);
         }
+        
     }
-    
+
     private void SpawnGuest(GuestSpawnPoint spawnPoint)
     {
-        foreach (Guest guest in guestPrefabs)
+        int guestIndex = Random.Range(0, guestPrefabs.Length);
+
+        while (guestPrefabs[guestIndex].GuestType != spawnPoint.GuestType)
         {
-            if (guest.GuestType != spawnPoint.GuestType) { continue; }
-                
-            Guest guestInstance = Instantiate(guest, spawnPoint.transform.position, spawnPoint.transform.rotation);
-            spawnedGuestList.Add(guestInstance);
-            break;
+            guestIndex = Random.Range(0, guestPrefabs.Length);
         }
+        
+        Guest guestInstance = Instantiate(guestPrefabs[guestIndex], spawnPoint.transform.position, spawnPoint.transform.rotation);
+        spawnedGuestList.Add(guestInstance);
+        spawnPoint.Occupied = true;
+
     }
 
     private void ClearGuests()
@@ -69,6 +80,14 @@ public class GuestZone : MonoBehaviour
         }
         
         spawnedGuestList.Clear();
+    }
+
+    private void ResetSpawnPoints()
+    {
+        foreach (GuestSpawnPoint spawnPoint in spawnPoints)
+        {
+            spawnPoint.Occupied = false;
+        }
     }
 
     private bool ShouldShuffleGuests()
