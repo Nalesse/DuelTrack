@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// struct for passing data from the player move function to the movement mode and vice versa
 public struct MovementData
 {
     public Vector2 Input;

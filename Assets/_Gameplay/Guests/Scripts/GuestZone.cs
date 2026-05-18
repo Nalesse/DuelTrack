@@ -34,6 +34,7 @@ public class GuestZone : MonoBehaviour
         }
     }
 
+    // Resets the Guest zone and spawns new guests in random positions
     private void ShuffleGuests()
     {
         int guestsToSpawn = Random.Range(minGuestsToSpawn, maxGuestsToSpawn);
@@ -57,10 +58,14 @@ public class GuestZone : MonoBehaviour
         
     }
 
+    // Spawns a single guest at the passed in spawn point and marks the spawn point as being occupied so another guest can't be spawned at the same position
     private void SpawnGuest(GuestSpawnPoint spawnPoint)
     {
         int guestIndex = Random.Range(0, guestPrefabs.Length);
-
+        
+        // Keeps picking random guests until we find one that matches the spawn point
+        // This was written just to quickly get the feature working and is a bit inefficient.
+        // A better way would be to create a filtered array/list that only has guests that match the passed in spawn point and then pick randomly from that
         while (guestPrefabs[guestIndex].GuestType != spawnPoint.GuestType)
         {
             guestIndex = Random.Range(0, guestPrefabs.Length);
@@ -72,6 +77,7 @@ public class GuestZone : MonoBehaviour
 
     }
 
+    // Removes all the guests that are currently spawned and resets the list
     private void ClearGuests()
     {
         foreach (Guest guest in spawnedGuestList)
@@ -90,6 +96,8 @@ public class GuestZone : MonoBehaviour
         }
     }
 
+    // checks the amount of time that has passes since the player last left the zone.
+    // if the amount of time passed is greater than or equal to 1 hour, then the function returns true, else it returns false 
     private bool ShouldShuffleGuests()
     {
         if (timePlayerLeftZone <= 0) { return false; }
@@ -111,6 +119,8 @@ public class GuestZone : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
+            // sets the time player left zone to the current time. Multiplying the hours by 60 converts it into minutes, and then we add the minutes.
+            // This gives us the current time represented only using minutes and makes the math easier for when we need to calculate the time difference 
             timePlayerLeftZone = TimeSystem.Instance.Hours24 * 60 + TimeSystem.Instance.Minutes;
         }
     }

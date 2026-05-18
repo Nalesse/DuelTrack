@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
+// controls player movement and interactions between the player and other systems. This script is getting too large, so the player movement should be split into its own script.
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
 {
@@ -15,21 +16,24 @@ public class PlayerController : MonoBehaviour
     
     #region Movement Variables
 
+    // enum that tracks the current direction the player is facing. Used by the grid system for placing objects
     public Direction CurrentFacingDirection { get; private set; } = Direction.North;
 
     [Header("References")]
-    [SerializeField] private MovementInputReaderSO inputReader;
+    [SerializeField] private MovementInputReaderSO inputReader; // reads input for moving the player
     [Header("Settings")]
     [SerializeField] private float walkSpeed = 3;
     [SerializeField] private float runSpeed = 6;
     
     private float idleSpeed;
     private float currentSpeed;
+    // speed coroutines for creating smoother player positions
     private Quaternion previousRotation;
     private Coroutine rotationCoroutine;
     private Coroutine speedCoroutine;
     private CharacterController characterController;
-    private MovementMode currentMovementMode;
+    //used to change the player between different styles of movement when switching tools
+    private MovementMode currentMovementMode; 
     #endregion
 
     #region Jump Variables
@@ -66,14 +70,19 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        // calls movement functions every frame
+        
         Move();
 
+        // skips the fall and jump if gravity is turned off. Used for the cleanup tool when mounting the broom 
         if (disableGravity) { return; }
 
         Fall();
         Jump();
     }
     
+    // listens for camera changes to switch players between different movement modes.
+    // This is not a great way to detect when to switch movement modes, but I was in a rush and went with the quick and dirty solution.
     private void HandleOnCameraChange(CameraType cameraType)
     {
         switch (cameraType)
@@ -91,6 +100,7 @@ public class PlayerController : MonoBehaviour
         }
     }
     
+    // When mounting, the cleanup tool disables gravity to create the floating broom effect. This should be changed to a disable gravity function and called by the cleanup tool, so we are not mixing responsibilities
     private void HandleCleanupToolMountToggle(bool mounted)
     {
         disableGravity = mounted;
@@ -117,6 +127,7 @@ public class PlayerController : MonoBehaviour
     
     #region Movement
 
+    // switches the player between different styles of movement
     public void SwitchMovementMode(MovementModeType mode)
     {
         currentMovementMode = mode switch
@@ -130,7 +141,7 @@ public class PlayerController : MonoBehaviour
     private void Move()
     {
         Vector2 input = inputReader.InputVector.normalized;
-        MovementData data = GetMovementData(input);
+        MovementData data = GetMovementData(input); // Movement modes override different properties in the move function like the moveDirection and the velocity to create different movement styles
 
         Vector3 moveDir = data.MoveDirection;
         
@@ -141,11 +152,13 @@ public class PlayerController : MonoBehaviour
             RotatePlayer(moveDir);
         }
         
+        // speed slowly ramps up to create smoother transition
         CalculateSpeed(moveDir);
         
+        // the final movement vector to use after adding velocity from jumping to the movement
         Vector3 finalMove = (moveDir * currentSpeed) + (data.Velocity.y * Vector3.up);
 
-        
+        // only move if the vector is not zero. Fixes issues when mounted on the broom
         if (finalMove != Vector3.zero)
         {
             characterController.Move(finalMove *  Time.deltaTime);
@@ -155,6 +168,7 @@ public class PlayerController : MonoBehaviour
         OnPlayerMove?.Invoke(currentSpeed);
     }
 
+    // packs data for the movement Mode into a struct to make it easy to pass around. Future proofing if movement modes start needing a lot of references 
     private MovementData GetMovementData(Vector2 input)
     {
         // We send the movement data to the movement mode.
@@ -168,20 +182,25 @@ public class PlayerController : MonoBehaviour
         return currentMovementMode.Move(data);
     }
     
+    // controls the player rotation transitions
     private void RotatePlayer(Vector3 movement)
     {
+        // the new rotation we want to rotate to
         Quaternion newRotation = Quaternion.LookRotation(movement, Vector3.up);
 
+        // make sure we are not wasting resources if the rotation is the same
         if (newRotation == previousRotation || rotationCoroutine != null) { return; }
         
+        // calculate the angle difference between our current rotation and our new one 
         float angle = Quaternion.Angle(newRotation, previousRotation);
         
-        // makes the transition longer for larger angle differences 
+        // makes the transition longer for larger angle differences. Through testing larger angle differences felt too fast, but if I increased the transition, then the smaller angles felt off.
+        // To fix this, we calculate the transition time based on how large the angle is.
         const float shortTransition = 0.1f;
         const float longTransition = 0.2f;
         
         float duration = Mathf.Lerp(shortTransition, longTransition, angle / 180f);
-        rotationCoroutine = StartCoroutine(SmoothRotation(newRotation, duration));
+        rotationCoroutine = StartCoroutine(SmoothRotation(newRotation, duration)); // starts a coroutine that rotates the player overtime
     }
 
     private void UpdateFacingDirection()
@@ -207,6 +226,8 @@ public class PlayerController : MonoBehaviour
 
     private void CalculateSpeed(Vector3 movement)
     {
+        // decides what speed to move towards depending on the animator state
+        
         const float transitionSpeed = 0.2f;
         // ? = if else
         float desiredSpeed = inputReader.InputVector != Vector2.zero ? walkSpeed : idleSpeed;
@@ -218,6 +239,7 @@ public class PlayerController : MonoBehaviour
 
         if (speedCoroutine == null & !Mathf.Approximately(currentSpeed, desiredSpeed))
         {
+            // slowly moves the speed to the desired speed overtime to create a smoother transition.
             speedCoroutine = StartCoroutine(LerpSpeed(desiredSpeed, transitionSpeed));
         }
     }
@@ -226,18 +248,22 @@ public class PlayerController : MonoBehaviour
     private IEnumerator LerpSpeed(float targetSpeed, float duration)
     {
         float elapsedTime = 0;
+        // keeps looping untill we reach the transition duration
         while (elapsedTime <= duration)
         {
-            elapsedTime += Time.deltaTime;
-            float interpolationValue = elapsedTime / duration;
-            currentSpeed = Mathf.Lerp(currentSpeed, targetSpeed, interpolationValue);
-            yield return null;
+            elapsedTime += Time.deltaTime; // increases the timer
+            float interpolationValue = elapsedTime / duration; // calculates what percentage of the full speed to apply based on how much time has passed.
+            currentSpeed = Mathf.Lerp(currentSpeed, targetSpeed, interpolationValue); // moves the current speed towards the full speed based on the interpolation value
+            yield return null; // pauses execution for a frame to give the main thread time to run
         }
         
+        // with lerp sometimes it does not fully reach the end value. if that happens, we just snap to the end
         currentSpeed = targetSpeed;
-        speedCoroutine = null;
+        speedCoroutine = null; // we store the coroutine so only one runs at a time. At the end we set it to null to allow a new instance
     }
 
+    // rotates the player over multiple frames
+    // works the same as the speed coroutine
     private IEnumerator SmoothRotation(Quaternion targetRotation, float duration)
     {
         float elapsedTime = 0;
@@ -246,11 +272,12 @@ public class PlayerController : MonoBehaviour
         {
             elapsedTime += Time.deltaTime;
             float interpolationValue = elapsedTime / duration;
-            transform.rotation = Quaternion.Slerp(previousRotation, targetRotation, interpolationValue);
+            transform.rotation = Quaternion.Slerp(previousRotation, targetRotation, interpolationValue); // works like lerp but interpolates spherically, which is better for rotation 
             UpdateFacingDirection();
             yield return null;
         }
         
+        // resets coroutine
         transform.rotation = targetRotation;
         previousRotation = targetRotation;
         UpdateFacingDirection();

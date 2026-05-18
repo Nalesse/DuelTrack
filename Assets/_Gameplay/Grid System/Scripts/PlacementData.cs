@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// struct for storing information about an object so the grid system knows how to place it.
 public struct PlacementData
 {
     public Vector2Int GridSize;

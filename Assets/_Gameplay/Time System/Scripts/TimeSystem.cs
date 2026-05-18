@@ -1,14 +1,19 @@
 using System;
 using UnityEngine;
 
+// System for creating an in game time that moves faster than real time. Useful for day/night cycle and syncing systems to a common update tick.
 public class TimeSystem : MonoBehaviour
 {
+    // how many seconds of real time(scaled) to wait until doing a tick 
      [SerializeField, Tooltip("How long one tick is")] private float tickTime = 1;
      
-     public static TimeSystem Instance { get; private set; }
+     public static TimeSystem Instance { get; private set; } // singleton pattern useful because multiple classes will need to reference the time system
      
+     // Notifies other classes when a tick has been performed. Passes along a data structure that contains the current game time to make it easy to work with
      public event Action<GameTime> OnTick;
      public event Action OnNewDay;
+     
+     // The below properties are an alternative to accessing the current time without listening to the OnTickEvent. Useful if you need the current time but don't need to do work every tick
      
      // It is important that these properties stay read-only.
      // if they are set directly, then it con break the time calculation. Use the public methods instead. 
@@ -28,6 +33,7 @@ public class TimeSystem : MonoBehaviour
      private float elapsedTime;
      private int currentDayIndex;
      
+     // Tracks the current day of the week. This feature can be removed if it is unnecessary, I added it mostly for immersion.
      private readonly string[] dayNames =
      {
          "Monday",
@@ -56,6 +62,7 @@ public class TimeSystem : MonoBehaviour
         UpdateTimer();
     }
     
+    // timer that tracks how long to wait before doing a tick. The timer is not the tick itself.
     private void UpdateTimer()
     {
         if (IsPaused) { return; }
@@ -68,6 +75,7 @@ public class TimeSystem : MonoBehaviour
         }
     }
     
+    // called whenever the time system does a tick. Adds time to the current time.
     private void Tick()
     {
         // prevents drift from Time.deltaTime by resetting the timer to the remainer of elapsedTime / tickTime
@@ -87,6 +95,7 @@ public class TimeSystem : MonoBehaviour
         OnTick?.Invoke(gameTime);
     }
     
+    // calculates hours, minutes, days based on how much time was added
     private void CalculateTime()
     {
         if (Minutes >= 60)
@@ -103,6 +112,7 @@ public class TimeSystem : MonoBehaviour
         CalculateDayRollover();
     }
 
+    // switches from AM - PM and vice versa and updates the current day
     private void CalculateDayRollover()
     {
         if (Hours == 12 && Minutes == 0)
@@ -125,6 +135,7 @@ public class TimeSystem : MonoBehaviour
         }
     }
 
+    // returns the current time in 24-hour time. Can make the math for different mechanics that use the time system easier 
     private int GetHours24()
     {
         // Returns hours converted to 24-hour time
@@ -144,7 +155,7 @@ public class TimeSystem : MonoBehaviour
     }
     
     // some of these functions are not called and were added to future-proof the time system.
-    // if they are not needed, then you can remove them.
+    // if they are not needed, then you can remove them. Adds time to the current time
     
     public void AddDays(int days)
     {
@@ -164,6 +175,7 @@ public class TimeSystem : MonoBehaviour
         CalculateTime();
     }
 
+    // pauses the time system. Useful for debugging or when working on other systems and the time system gets in the way
     public void Pause()
     {
         IsPaused = true;
