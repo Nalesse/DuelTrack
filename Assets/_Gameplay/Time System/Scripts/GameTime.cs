@@ -1,4 +1,5 @@
-﻿public struct GameTime
+﻿// struct for sending the current time with the OnTick Event from the time system
+public struct GameTime
 {
     public string DayName;
     public int Days;

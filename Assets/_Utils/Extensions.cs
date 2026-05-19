@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Utility class for injecting functions into other objects.
+// Can be useful for adding helper functions to built-in unity classes or adding functions to types that don't usually support functions,
+// for example, adding helper functions to an enum.
 public static class Extensions
 {
     public static Vector3 ToVector3( this Direction direction)

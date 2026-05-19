@@ -47,6 +47,7 @@ public class TimeSystem : MonoBehaviour
      
      private void Awake()
      {
+         // singleton setup
          if (Instance != null && Instance != this) 
          { 
              Destroy(this); 
@@ -82,6 +83,8 @@ public class TimeSystem : MonoBehaviour
         elapsedTime %= tickTime;
         AddMinutes(1);
 
+        // struct for sending multiple variables with the event. it is cleaner to send an object instead of passing every variable individually
+        // which would make the methode call very long.
         var gameTime = new GameTime
         {
             DayName = this.DayName,
@@ -129,7 +132,7 @@ public class TimeSystem : MonoBehaviour
                     Days = 1;
                 }
 
-                currentDayIndex = (currentDayIndex + 1) % dayNames.Length;
+                currentDayIndex = (currentDayIndex + 1) % dayNames.Length; // % operator makes the index wrap around back to the beginning of the array if it exceeds the length. 
                 OnNewDay?.Invoke();
             }
         }
@@ -142,6 +145,7 @@ public class TimeSystem : MonoBehaviour
         
         int hours24;
         
+        // ? is shorthand for an if else statement.
         if (IsAm)
         {
             hours24 = (Hours == 12) ? 0 : Hours;
@@ -175,7 +179,7 @@ public class TimeSystem : MonoBehaviour
         CalculateTime();
     }
 
-    // pauses the time system. Useful for debugging or when working on other systems and the time system gets in the way
+    // pauses the time system. Useful for debugging or when working on other systems and the time system gets in the way. can also be paused in the inspector
     public void Pause()
     {
         IsPaused = true;
