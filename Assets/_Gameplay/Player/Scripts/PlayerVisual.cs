@@ -3,11 +3,13 @@ using UnityEngine;
 
 [RequireComponent(typeof(Animator))]
 [RequireComponent(typeof(PlayerController))]
+// listener for player events. Handles all the animations and other visual changes for the player 
 public class PlayerVisual : MonoBehaviour
 {
     [SerializeField] private Animator animator;
     [SerializeField] private PlayerController playerController;
     
+    // stores all the animation IDs as hashes to avoid issues from spelling mistakes by having the string in one place.
     private static readonly int SpeedID = Animator.StringToHash("Speed");
     private static readonly int MotionSpeedID = Animator.StringToHash("MotionSpeed");
     private static readonly int JumpID = Animator.StringToHash("Jump");
@@ -20,6 +22,7 @@ public class PlayerVisual : MonoBehaviour
 
     private void Awake()
     {
+        // subscribes to the player events
         playerController.OnPlayerMove += SetMovementBlend;
         playerController.OnPlayerLand += PlayLandAnimation;
         playerController.OnPlayerJump += PlayJumpAnimation;
@@ -43,6 +46,7 @@ public class PlayerVisual : MonoBehaviour
         animator.SetFloat(MotionSpeedID, 1);
     }
 
+    // sets the walk, run, idle blend based on the player speed 
     private void SetMovementBlend(float speed)
     {
         if (!Mathf.Approximately(speed, lastBlendSpeed))
@@ -73,6 +77,7 @@ public class PlayerVisual : MonoBehaviour
     
     // Clean up tool
 
+    // placeholder for when we have animations for the cleanup tool. Right now it just sets the player to the idle so it doesn't play the movement animations
     private void HandleToggleMount(bool toggle)
     {
         animator.SetTrigger(toggle ? OnCleanupToolEnteredID : CleanupToolExitedID);
